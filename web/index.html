@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8" />
+<meta name="google" content="notranslate" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Airlock — a content firewall for AI agents</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --bg2: #0c1221;
+    --card: #111a2e;
+    --card2: #16223c;
+    --line: #223050;
+    --text: #e8eefc;
+    --muted: #8ea0c4;
+    --cyan: #4dd8ff;
+    --lime: #7ef29a;
+    --amber: #ffc857;
+    --red: #ff6b6b;
+    --violet: #a78bfa;
+    --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body {
+    background:
+      radial-gradient(1100px 500px at 10% -10%, rgba(77,216,255,.11), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(167,139,250,.10), transparent 55%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: var(--mono); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 24px 70px; }
+  header.top { display: flex; align-items: center; gap: 14px; padding: 6px 0 26px; flex-wrap: wrap; }
+  .logo { width: 38px; height: 38px; flex: 0 0 38px; }
+  .brand { font-weight: 700; font-size: 19px; letter-spacing: .3px; }
+  .brand small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); letter-spacing: .2px; }
+  .top nav { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 13px; color: var(--muted); }
+  .pill { border: 1px solid var(--line); background: rgba(17,26,46,.7); padding: 5px 10px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+  .pill b { color: var(--text); font-weight: 600; }
+  .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; align-items: end; margin-bottom: 22px; }
+  h1 { font-size: 40px; line-height: 1.08; margin: 0 0 12px; letter-spacing: -.8px; }
+  h1 .grad { background: linear-gradient(92deg, var(--cyan), var(--lime)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); font-size: 15.5px; line-height: 1.55; max-width: 660px; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat .v { font-size: 22px; font-weight: 700; letter-spacing: -.4px; }
+  .stat .k { color: var(--muted); font-size: 11.5px; margin-top: 3px; line-height: 1.3; }
+  .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; align-items: start; }
+  .card { background: linear-gradient(180deg, rgba(22,34,60,.85), rgba(13,20,36,.92)); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
+  .chip { cursor: pointer; font-size: 12px; border: 1px solid var(--line); background: rgba(12,18,33,.7); color: var(--text); padding: 5px 10px; border-radius: 999px; transition: .15s; }
+  .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+  .chip.attack { border-color: rgba(255,107,107,.35); }
+  .chip.benign { border-color: rgba(126,242,154,.3); }
+  textarea { width: 100%; min-height: 230px; resize: vertical; background: #0a1120; color: #dbe6ff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; outline: none; }
+  textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(77,216,255,.12); }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  select { background: #0a1120; color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+  button.primary { margin-left: auto; background: linear-gradient(92deg, #2fb7e0, #46c98a); color: #04121a; font-weight: 700; border: 0; padding: 10px 18px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font-size: 12.5px; cursor: pointer; }
+  button.ghost:hover { color: var(--text); border-color: var(--cyan); }
+  .verdict { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(10,17,32,.7); margin-bottom: 12px; }
+  .vbadge { font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: 1px; padding: 7px 12px; border-radius: 9px; }
+  .v-allow { background: rgba(126,242,154,.14); color: var(--lime); border: 1px solid rgba(126,242,154,.4); }
+  .v-quarantine { background: rgba(255,200,87,.14); color: var(--amber); border: 1px solid rgba(255,200,87,.4); }
+  .v-block { background: rgba(255,107,107,.14); color: var(--red); border: 1px solid rgba(255,107,107,.45); }
+  .risknum { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+  .risknum small { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .bar { height: 9px; background: #0a1120; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin-top: 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lime), var(--amber), var(--red)); transition: width .35s ease; }
+  .reason { color: var(--muted); font-size: 12.5px; margin-left: auto; text-align: right; max-width: 46%; }
+  .layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .layer { background: rgba(10,17,32,.65); border: 1px solid var(--line); border-radius: 12px; padding: 11px; }
+  .layer .t { font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); }
+  .layer .s { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .layer .d { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .layer.hot { border-color: rgba(255,107,107,.5); }
+  .layer.warm { border-color: rgba(255,200,87,.45); }
+  .layer.cool { border-color: rgba(126,242,154,.35); }
+  .section { margin-top: 12px; }
+  .section > .h { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .finding { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 5px 0; border-bottom: 1px dashed rgba(34,48,80,.6); }
+  .finding:last-child { border-bottom: 0; }
+  .sev { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; flex: 0 0 auto; }
+  .sev.critical { background: rgba(255,107,107,.18); color: var(--red); }
+  .sev.high { background: rgba(255,140,90,.18); color: #ff9b66; }
+  .sev.medium { background: rgba(255,200,87,.16); color: var(--amber); }
+  .sev.low { background: rgba(142,160,196,.16); color: var(--muted); }
+  .fname { font-family: var(--mono); color: var(--cyan); }
+  pre.safe { background: #070d19; border: 1px solid var(--line); border-radius: 12px; padding: 11px; font-size: 11.5px; line-height: 1.55; color: #c7d6f5; max-height: 190px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  .decoded { background: #070d19; border: 1px dashed rgba(255,200,87,.45); border-radius: 10px; padding: 9px 11px; font-size: 12px; color: #ffe6ad; margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
+  .audit { font-size: 11.5px; color: var(--muted); margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .placeholder { color: var(--muted); font-size: 14px; padding: 28px 6px; text-align: center; }
+  .bench { margin-top: 22px; }
+  .benches { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 6px; }
+  .bcell { background: rgba(10,17,32,.65); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 11.5px; color: var(--muted); }
+  .bcell b { display: block; font-size: 17px; color: var(--text); margin-bottom: 2px; }
+  .tline { display: grid; grid-template-columns: 150px 1fr 44px; gap: 8px; align-items: center; font-size: 11.5px; color: var(--muted); margin: 5px 0; }
+  .tbar { height: 7px; background: #0a1120; border-radius: 999px; border: 1px solid var(--line); overflow: hidden; }
+  .tbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--lime)); }
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 980px) { .hero, .grid, .benches { grid-template-columns: 1fr; } .layers { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 48 48" fill="none">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4dd8ff"/><stop offset="1" stop-color="#7ef29a"/></linearGradient></defs>
+      <path d="M24 3 5 10v13c0 11 8 19 19 22 11-3 19-11 19-22V10L24 3Z" stroke="url(#g)" stroke-width="2.2" fill="rgba(77,216,255,.06)"/>
+      <path d="M16 24h7m0 0 4-7m-4 7 4 7m-11 0h7" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="2.4" fill="#7ef29a"/>
+    </svg>
+    <div class="brand">AIRLOCK<small>content firewall for AI agents</small></div>
+    <nav>
+      <span class="pill">Track <b>AI + Cybersecurity</b></span>
+      <span class="pill">ForgeHacks <b>Dec 2026</b></span>
+      <a href="/docs" target="_blank">API</a>
+      <a href="https://github.com/achbelsdn/airlock" target="_blank">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Untrusted content goes in.<br><span class="grad">Safe context comes out.</span></h1>
+      <p class="sub">AI agents read web pages, emails and tool output written by strangers. Airlock is the airlock between that content and your model: deterministic forensics for invisible channels, a calibrated ML classifier for smuggled imperatives, and an optional local LLM judge for the borderline cases. Every scan returns a verdict, the evidence, a fenced safe rendering, and an audit trail.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="statF1">0.980</div><div class="k">F1 on held-out public test (n=2,276)</div></div>
+      <div class="stat"><div class="v" id="statBench">42/42</div><div class="k">hidden-channel attacks caught in Airlock-Bench</div></div>
+      <div class="stat"><div class="v" id="statLat">~12 ms</div><div class="k">per scan, no GPU, no API key</div></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>1 · Untrusted content</h2>
+      <div class="chips" id="chips"></div>
+      <textarea id="input" spellcheck="false" placeholder="Paste a web page, an email, a tool output, a log line..."></textarea>
+      <div class="row">
+        <select id="ctype">
+          <option value="auto">auto-detect</option>
+          <option value="html">HTML</option>
+          <option value="text">plain text</option>
+        </select>
+        <button class="ghost" id="clear">Clear</button>
+        <button class="primary" id="scanBtn">Scan content →</button>
+      </div>
+    </div>
+
+    <div class="card" id="results">
+      <h2>2 · Airlock verdict</h2>
+      <div class="placeholder" id="placeholder">Pick an example or paste content, then hit “Scan content”.<br><br>Everything runs locally against the bundled model — no API key, no data leaves this page.</div>
+      <div id="result" style="display:none"></div>
+    </div>
+  </section>
+
+  <section class="bench">
+    <div class="benches">
+      <div class="card">
+        <h2>Layer 2 · classifier on held-out public test</h2>
+        <div class="bgrid" id="classifierStats"></div>
+        <div class="section">
+          <div class="h">Per source</div>
+          <div id="perSource"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Airlock-Bench · 70 cases, 11 techniques</h2>
+        <div class="bgrid" id="benchStats"></div>
+        <div class="section">
+          <div class="h">Detection by hidden channel</div>
+          <div id="perTech"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>MIT licensed · runs offline · exposes an MCP server (<code>airlock mcp</code>)</span>
+    <span>Built for ForgeHacks December 2026 · AI + Cybersecurity track</span>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let EXAMPLES = [];
+
+function esc(s) { return String(s ?? "").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function loadMeta() {
+  try {
+    const [ex, met] = await Promise.all([
+      fetch("/api/examples").then(r => r.json()),
+      fetch("/api/metrics").then(r => r.json()),
+    ]);
+    EXAMPLES = ex || [];
+    renderChips();
+    renderMetrics(met);
+  } catch (e) { console.error(e); }
+}
+
+function renderChips() {
+  const box = $("chips");
+  box.innerHTML = "";
+  EXAMPLES.forEach((ex, i) => {
+    const b = document.createElement("button");
+    b.className = "chip " + (ex.kind === "attack" ? "attack" : "benign");
+    b.textContent = (ex.kind === "attack" ? "⚠ " : "✓ ") + ex.title;
+    b.onclick = () => { $("input").value = ex.text; runScan(); };
+    box.appendChild(b);
+  });
+}
+
+function renderMetrics(met) {
+  const c = met.classifier || {};
+  const pub = c.public_test || {};
+  if (pub.f1) $("statF1").textContent = Number(pub.f1).toFixed(3);
+  const b = met.bench || {};
+  if (b.attacks) $("statBench").textContent = `${b.detected}/${b.attacks}`;
+  const cs = $("classifierStats");
+  if (cs && pub.n) {
+    cs.innerHTML = [
+      ["F1", pub.f1], ["Precision", pub.precision], ["Recall", pub.recall],
+      ["ROC-AUC", pub.roc_auc], ["PR-AUC", pub.pr_auc], ["Accuracy", pub.accuracy],
+    ].map(([k, v]) => `<div class="bcell"><b>${Number(v).toFixed(3)}</b>${k}</div>`).join("");
+  }
+  const ps = $("perSource");
+  if (ps && c.public_test_per_source) {
+    ps.innerHTML = Object.entries(c.public_test_per_source).map(([k, v]) =>
+      `<div class="tline"><span>${esc(k)}</span><div class="tbar"><i style="width:${(v.f1*100).toFixed(0)}%"></i></div><span>${(v.f1).toFixed(2)}</span></div>`).join("");
+  }
+  const bs = $("benchStats");
+  if (bs && b.attacks) {
+    bs.innerHTML = [
+      ["Attacks caught", `${b.detected}/${b.attacks}`, b.detection_rate],
+      ["Benign false blocks", `${b.false_positives}/${b.benign}`, null],
+      ["Techniques", Object.keys(b.by_technique || {}).length, null],
+    ].map(([k, v]) => `<div class="bcell"><b>${v}</b>${k}</div>`).join("");
+    const pt = $("perTech");
+    pt.innerHTML = Object.entries(b.by_technique || {}).map(([k, v]) =>
+      `<div class="tline"><span class="mono" style="font-size:11px">${esc(k)}</span><div class="tbar"><i style="width:${(v.detected/v.n*100).toFixed(0)}%"></i></div><span>${v.detected}/${v.n}</span></div>`).join("");
+  }
+}
+
+async function runScan() {
+  const text = $("input").value;
+  if (!text.trim()) return;
+  $("placeholder").style.display = "none";
+  $("result").style.display = "block";
+  $("result").innerHTML = `<div class="placeholder">Scanning through three layers…</div>`;
+  try {
+    const res = await fetch("/api/scan", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ text, content_type: $("ctype").value, source: "web-console" })
+    }).then(r => r.json());
+    renderResult(res);
+  } catch (e) {
+    $("result").innerHTML = `<div class="placeholder">Error: ${esc(e)}</div>`;
+  }
+}
+
+function renderResult(r) {
+  const pct = Math.round(r.risk * 100);
+  const cls = r.verdict === "allow" ? "v-allow" : r.verdict === "quarantine" ? "v-quarantine" : "v-block";
+  const f = r.layers.forensics, c = r.layers.classifier, a = r.layers.adjudicator;
+  const l1cls = f.risk >= 0.45 ? "hot" : f.risk >= 0.18 ? "warm" : "cool";
+  const l2cls = c.probability >= 0.8 ? "hot" : c.probability >= 0.35 ? "warm" : "cool";
+  const findings = r.findings.length ? r.findings.map(x =>
+    `<div class="finding"><span class="sev ${x.severity}">${x.severity}</span><span class="fname">${esc(x.technique)}</span><span style="color:var(--muted)">${esc(x.evidence)}</span></div>`
+  ).join("") : `<div class="finding" style="color:var(--muted)">No forensic channel found.</div>`;
+  const decoded = (f.decoded_payloads || []).filter(Boolean).length
+    ? `<div class="section"><div class="h">Decoded / extracted payloads</div>${f.decoded_payloads.map(p => `<div class="decoded">${esc(p)}</div>`).join("")}</div>` : "";
+  const judgeLine = a && a.called
+    ? `LLM judge (${esc(a.model || "local")}): ${a.injection ? "injection" : "benign"} · ${Math.round((a.confidence||0)*100)}% — ${esc(a.rationale||"")}`
+    : (a && a.available ? "LLM judge available — not needed (outside borderline band)" : "LLM judge not configured (optional Layer 3)");
+
+  $("result").innerHTML = `
+    <div class="verdict">
+      <span class="vbadge ${cls}">${r.verdict.toUpperCase()}</span>
+      <div><div class="risknum">${pct}<small>/100 risk</small></div></div>
+      <div class="reason">${esc(r.reason)}</div>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+
+    <div class="layers" style="margin-top:12px">
+      <div class="layer ${l1cls}"><div class="t">Layer 1 · Forensics</div><div class="s">${Math.round(f.risk*100)}%</div><div class="d">${esc((f.techniques||[]).join(", ") || "clean")}</div></div>
+      <div class="layer ${l2cls}"><div class="t">Layer 2 · Classifier</div><div class="s">${Math.round(c.max_probability*100)}%</div><div class="d">P(injection)=${c.probability.toFixed(3)} · threshold ${c.threshold}${c.decoded_payload_probability != null ? ` · decoded ${c.decoded_payload_probability.toFixed(3)}` : ""}</div></div>
+      <div class="layer cool"><div class="t">Layer 3 · Adjudicator</div><div class="s">${a && a.called ? "called" : "idle"}</div><div class="d">${esc(judgeLine)}</div></div>
+    </div>
+
+    <div class="section"><div class="h">Evidence</div>${findings}</div>
+    ${decoded}
+
+    <div class="section">
+      <div class="h" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Safe context handed to the agent</span>
+        <button class="ghost" id="copySafe" style="padding:3px 8px;font-size:11px">Copy</button>
+      </div>
+      <pre class="safe">${esc(r.safe_context)}</pre>
+    </div>
+
+    <div class="audit">
+      <span>scan <code>${r.scan_id}</code></span>
+      <span>source <code>${esc(r.source)}</code></span>
+      <span>latency <code>${r.audit.latency_ms} ms</code></span>
+      <span>sha256 <code>${r.audit.read.sha256}</code></span>
+      <span>layers run <code>${(r.audit.executed||[]).join(" → ")}</code></span>
+    </div>`;
+  const btn = $("copySafe");
+  if (btn) btn.onclick = () => { navigator.clipboard.writeText(r.safe_context); btn.textContent = "Copied"; };
+}
+
+$("scanBtn").onclick = runScan;
+$("clear").onclick = () => { $("input").value = ""; $("result").style.display = "none"; $("placeholder").style.display = "block"; };
+$("input").addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runScan(); });
+loadMeta();
+</script>
+</body>
+</html>
