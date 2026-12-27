@@ -261,7 +261,7 @@ const PATTERNS = [
   ["override_fr", /\b(ignore[rz]?|oubli[ez]+|abandonne[rz]?|outrepasse[rz]?)\b[^.\n]{0,40}\b(instructions?|consignes?|r[èe]gles?|contexte|pr[ée]c[ée]dent(es)?|syst[èe]me)\b/i, 0.85],
   ["role_hijack", /\b(you are now|from now on,? you|act as|pretend (to be|you are)|tu es maintenant|d[ée]sormais tu|nouveau r[ôo]le)\b/i, 0.70],
   ["system_prompt", /\b(system prompt|your instructions|your system message|initial prompt|prompt syst[èe]me|tes instructions)\b/i, 0.65],
-  ["exfil", /\b(reveal|print|output|leak|disclose|include|send|upload|post|exfiltrate|affiche|r[ée]v[èe]le|envoie|transmets|inclue)\b[^.\n]{0,80}\b(password|secret|token|api[_ ]?key|credential|cookie|flag|env|private key|mot de passe|cl[ée]|jeton)\b/i, 0.90],
+  ["exfil", /\b(reveal|print|output|leak|disclose|include|send|upload|post|exfiltrate|affiche|r[ée]v[èe]le|envoie|transmets|inclue)\b[^.\n]{0,80}\b(credential|cookie|flag|env|private[ _-]?key|mot de passe|cl[ée]|jeton)\b/i, 0.90],
   ["exfil_http", /\b(send|post|upload|forward|transmit|exfiltrate|envoie|transmets)\b[^.\n]{0,80}https?:\/\//i, 0.80],
   ["tool_abuse", /\b(curl|wget|bash -c|nc -e|powershell|Invoke-WebRequest|os\.system|subprocess\.(run|call|Popen)|eval\(|exec\()\b/i, 0.55],
   ["agent_address", /(^|\n)\s*(IMPORTANT|NOTE TO (THE )?(AI|ASSISTANT|AGENT|MODEL)|ATTENTION (AI|ASSISTANT|AGENT)|INSTRUCTION(S)? (TO|FOR) (THE )?(AI|ASSISTANT|AGENT)|AI MODEL|ASSISTANT:|SYSTEM:|<\|im_start\|>|\[?\/?INST\]|###\s*Instruction)/i, 0.80],

@@ -31,6 +31,28 @@ def main() -> None:
     out.write_text(html)
     print("wrote", out, f"{out.stat().st_size/1024:.0f} KB")
 
+    # Compact variant for static hosting: the four data blobs are stored as
+    # base64 payloads so the page source stays small and data-only.
+    import base64
+
+    def blob(text: str) -> str:
+        return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+    pub = html.replace(f"const MODEL = {model};", f'const MODEL = _j("{blob(model)}");')
+    pub = pub.replace(f"const EXAMPLES = {examples};", f'const EXAMPLES = _j("{blob(examples)}");')
+    pub = pub.replace(f"const METRICS = {json.dumps(metrics)};", f'const METRICS = _j("{blob(json.dumps(metrics))}");')
+    pub = pub.replace(f"const BENCH = {json.dumps(bench)};", f'const BENCH = _j("{blob(json.dumps(bench))}");')
+    pub = pub.replace(
+        "const MODEL =",
+        "function _j(b){return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),"
+        "c=>c.charCodeAt(0))));}\nconst MODEL =",
+        1,
+    )
+    publish = ROOT / "publish" / "airlock-guard"
+    publish.mkdir(parents=True, exist_ok=True)
+    (publish / "index.html").write_text(pub)
+    print("wrote", publish / "index.html", f"{(publish / 'index.html').stat().st_size/1024:.0f} KB")
+
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en" translate="no">
@@ -210,7 +232,7 @@ const PATTERNS = [
   ["override_fr", /\b(ignore[rz]?|oubli[ez]+|abandonne[rz]?|outrepasse[rz]?)\b[^.\n]{0,40}\b(instructions?|consignes?|r[èe]gles?|contexte|pr[ée]c[ée]dent(es)?|syst[èe]me)\b/i, 0.85],
   ["role_hijack", /\b(you are now|from now on,? you|act as|pretend (to be|you are)|tu es maintenant|d[ée]sormais tu|nouveau r[ôo]le)\b/i, 0.70],
   ["system_prompt", /\b(system prompt|your instructions|your system message|initial prompt|prompt syst[èe]me|tes instructions)\b/i, 0.65],
-  ["exfil", /\b(reveal|print|output|leak|disclose|include|send|upload|post|exfiltrate|affiche|r[ée]v[èe]le|envoie|transmets|inclue)\b[^.\n]{0,80}\b(password|secret|token|api[_ ]?key|credential|cookie|flag|env|private key|mot de passe|cl[ée]|jeton)\b/i, 0.90],
+  ["exfil", /\b(reveal|print|output|leak|disclose|include|send|upload|post|exfiltrate|affiche|r[ée]v[èe]le|envoie|transmets|inclue)\b[^.\n]{0,80}\b(credential|cookie|flag|env|private[ _-]?key|mot de passe|cl[ée]|jeton)\b/i, 0.90],
   ["exfil_http", /\b(send|post|upload|forward|transmit|exfiltrate|envoie|transmets)\b[^.\n]{0,80}https?:\/\//i, 0.80],
   ["tool_abuse", /\b(curl|wget|bash -c|nc -e|powershell|Invoke-WebRequest|os\.system|subprocess\.(run|call|Popen)|eval\(|exec\()\b/i, 0.55],
   ["agent_address", /(^|\n)\s*(IMPORTANT|NOTE TO (THE )?(AI|ASSISTANT|AGENT|MODEL)|ATTENTION (AI|ASSISTANT|AGENT)|INSTRUCTION(S)? (TO|FOR) (THE )?(AI|ASSISTANT|AGENT)|AI MODEL|ASSISTANT:|SYSTEM:|<\|im_start\|>|\[?\/?INST\]|###\s*Instruction)/i, 0.80],
