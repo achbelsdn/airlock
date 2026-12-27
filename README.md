@@ -8,8 +8,8 @@ Every scan returns a **verdict** (`allow` / `quarantine` / `block`), a fused **r
 
 | | |
 |---|---|
-| 🎬 Demo video | https://youtu.be/x9NG0coyiBc |
-| 🌐 Live in-browser demo | https://airlock-guard.sandboxes.club |
+| 🎬 Demo video | https://youtu.be/qwHfyWL4ntE |
+| 🌐 Live in-browser demo | https://achbelsdn.github.io/airlock/ |
 | 💻 Source code | https://github.com/achbelsdn/airlock |
 | 🏁 Devpost submission | https://devpost.com/software/airlock-3h9qdu |
 | 🏆 Track | ForgeHacks December 2026 — **AI + Cybersecurity** |
